@@ -5,6 +5,8 @@
 
 import React from 'react';
 
+export type ShopCategory = 'All' | 'Caviar' | 'Truffles' | 'Pantry' | 'Cellar' | 'Objects';
+
 export interface ProductVariant {
   label: string;
   weight: string;
@@ -13,20 +15,15 @@ export interface ProductVariant {
 
 export interface Product {
   id: string;
+  sku: string;
   name: string;
-  tagline: string;
   description: string;
-  longDescription: string;
   origin: string;
-  harvestBatch: string;
   tastingNotes: string[];
-  pairingSuggestion: string;
   price: number;
-  category: 'Caviar & Roe' | 'Truffle & Elixirs' | 'Aged Reserves' | 'Tasting Coffrets';
-  allocationStatus: 'Limited Allocation' | 'Available' | 'Seasonal Reserve';
+  category: Exclude<ShopCategory, 'All'>;
+  inStock: boolean;
   imageUrl: string;
-  gallery?: string[];
-  features: string[];
   variants: ProductVariant[];
 }
 
@@ -41,7 +38,7 @@ export interface TastingPackage {
   title: string;
   subtitle: string;
   duration: string;
-  locationType: 'La Jolla Coastal Salon' | 'Private Residence' | 'Yacht & Estate';
+  locationType: string;
   pricePerGuest: number;
   minGuests: number;
   maxGuests: number;
@@ -61,7 +58,6 @@ export interface TastingReservation {
   customerEmail: string;
   customerPhone: string;
   totalEstimate: number;
-  createdAt: string;
 }
 
 export interface JournalArticle {
@@ -76,8 +72,4 @@ export interface JournalArticle {
   content: React.ReactNode;
 }
 
-export type ViewState = 
-  | { type: 'home' }
-  | { type: 'product'; product: Product }
-  | { type: 'journal'; article: JournalArticle }
-  | { type: 'checkout' };
+export type PageRoute = 'shop' | 'tastings' | 'concierge' | 'journal' | 'checkout';

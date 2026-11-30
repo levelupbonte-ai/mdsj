@@ -3,65 +3,75 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 
-import React, { useState } from 'react';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
+import React, { useEffect, useState } from 'react';
+import TopBar from './components/TopBar';
 import ProductGrid from './components/ProductGrid';
-import PrivateTastings from './components/PrivateTastings';
-import About from './components/About';
-import Journal from './components/Journal';
-import Footer from './components/Footer';
-import ProductDetail from './components/ProductDetail';
-import JournalDetail from './components/JournalDetail';
+import ProductModal from './components/ProductModal';
 import CartDrawer from './components/CartDrawer';
+import TastingsView from './components/TastingsView';
+import ConciergeView from './components/ConciergeView';
+import JournalView from './components/JournalView';
 import Checkout from './components/Checkout';
-import { Product, ProductVariant, CartItem, TastingReservation, ViewState } from './types';
-import { PRODUCTS } from './constants';
+import {
+  CartItem,
+  PageRoute,
+  Product,
+  ProductVariant,
+  ShopCategory,
+  TastingReservation
+} from './types';
+import { BRAND_CITY, BRAND_NAME, PRODUCTS, SHOP_CATEGORIES } from './constants';
+
+function parseLocation(): { route: PageRoute; category: ShopCategory } {
+  const path = window.location.pathname.toLowerCase().replace(/^\/+|\/+$/g, '');
+  if (path === 'tastings') return { route: 'tastings', category: 'All' };
+  if (path === 'concierge') return { route: 'concierge', category: 'All' };
+  if (path === 'journal') return { route: 'journal', category: 'All' };
+  if (path === 'checkout') return { route: 'checkout', category: 'All' };
+
+  const matchedCat = SHOP_CATEGORIES.find((c) => c.toLowerCase() === path);
+  return { route: 'shop', category: matchedCat || 'All' };
+}
 
 function App() {
-  const [view, setView] = useState<ViewState>({ type: 'home' });
-  const [cartItems, setCartItems] = useState<CartItem[]>([
-    {
-      product: PRODUCTS[0],
-      variant: PRODUCTS[0].variants[1],
-      quantity: 1
-    }
-  ]);
+  const initial = parseLocation();
+  const [activeRoute, setActiveRoute] = useState<PageRoute>(initial.route);
+  const [selectedCategory, setSelectedCategory] = useState<ShopCategory>(initial.category);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [reservations, setReservations] = useState<TastingReservation[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
-    e.preventDefault();
-    if (view.type !== 'home') {
-      setView({ type: 'home' });
-      setTimeout(() => scrollToSection(targetId), 50);
-    } else {
-      scrollToSection(targetId);
+  useEffect(() => {
+    const handlePopState = () => {
+      const next = parseLocation();
+      setActiveRoute(next.route);
+      setSelectedCategory(next.category);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const pushCleanUrl = (path: string) => {
+    try {
+      window.history.pushState(null, '', path);
+    } catch {
+      // Ignore SecurityError in sandboxed environments
     }
   };
 
-  const scrollToSection = (targetId: string) => {
-    if (!targetId) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    const element = document.getElementById(targetId);
-    if (element) {
-      const headerOffset = 84;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.scrollY - headerOffset;
+  const handleSelectCategory = (category: ShopCategory) => {
+    setActiveRoute('shop');
+    setSelectedCategory(category);
+    pushCleanUrl(category === 'All' ? '/' : `/${category.toLowerCase()}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-
-      try {
-        window.history.pushState(null, '', `#${targetId}`);
-      } catch {
-        // Ignore SecurityError in sandboxed iframe
-      }
-    }
+  const handleNavigateRoute = (route: PageRoute) => {
+    setActiveRoute(route);
+    pushCleanUrl(route === 'shop' ? '/' : `/${route}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const addToCart = (product: Product, variant: ProductVariant, quantity: number = 1) => {
@@ -79,12 +89,8 @@ function App() {
       }
       return [...prev, { product, variant, quantity }];
     });
+    setSelectedProduct(null);
     setIsCartOpen(true);
-  };
-
-  const handleQuickAdd = (product: Product, e: React.MouseEvent) => {
-    e.stopPropagation();
-    addToCart(product, product.variants[0], 1);
   };
 
   const updateCartQuantity = (index: number, delta: number) => {
@@ -108,78 +114,113 @@ function App() {
     });
   };
 
-  const handleReservationCreated = (reservation: TastingReservation) => {
-    setReservations((prev) => [reservation, ...prev]);
-  };
+  const filteredProducts = PRODUCTS.filter((product) => {
+    const matchesCategory =
+      selectedCategory === 'All' || product.category === selectedCategory;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      product.name.toLowerCase().includes(q) ||
+      product.category.toLowerCase().includes(q) ||
+      product.origin.toLowerCase().includes(q);
+    return matchesCategory && matchesSearch;
+  });
 
-  const totalBagCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-[#0D0C0A] font-sans text-[#F6F3EC] selection:bg-[#E5B84B] selection:text-[#0D0C0A]">
-      {view.type !== 'checkout' && (
-        <Navbar
-          onNavClick={handleNavClick}
-          cartCount={totalBagCount}
-          onOpenCart={() => setIsCartOpen(true)}
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 flex flex-col">
+      {activeRoute !== 'checkout' && (
+        <TopBar
+          activeRoute={activeRoute}
+          selectedCategory={selectedCategory}
+          cartItemCount={cartItemCount}
+          searchQuery={searchQuery}
+          onSelectCategory={handleSelectCategory}
+          onNavigateRoute={handleNavigateRoute}
+          onCartClick={() => setIsCartOpen(true)}
+          onSearch={setSearchQuery}
         />
       )}
 
-      <main>
-        {view.type === 'home' && (
-          <>
-            <Hero
-              onExploreCollection={() => scrollToSection('collection')}
-              onBookTasting={() => scrollToSection('tastings')}
-            />
+      <main className="flex-1">
+        {activeRoute === 'shop' && (
+          <div className="mx-auto max-w-[1440px] px-3 sm:px-5 pt-6 sm:pt-8 pb-16">
             <ProductGrid
-              onProductClick={(p) => {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                setView({ type: 'product', product: p });
-              }}
-              onQuickAdd={handleQuickAdd}
-            />
-            <PrivateTastings onReservationCreated={handleReservationCreated} />
-            <About />
-            <Journal
-              onArticleClick={(a) => {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                setView({ type: 'journal', article: a });
+              products={filteredProducts}
+              onProductSelect={setSelectedProduct}
+              onResetFilters={() => {
+                setSearchQuery('');
+                handleSelectCategory('All');
               }}
             />
-          </>
+          </div>
         )}
 
-        {view.type === 'product' && (
-          <ProductDetail
-            product={view.product}
-            onBack={() => {
-              setView({ type: 'home' });
-              setTimeout(() => scrollToSection('collection'), 50);
-            }}
-            onAddToCart={addToCart}
+        {activeRoute === 'tastings' && (
+          <TastingsView
+            onBackToShop={() => handleSelectCategory('All')}
+            onReservationCreated={(res) => setReservations((prev) => [res, ...prev])}
           />
         )}
 
-        {view.type === 'journal' && (
-          <JournalDetail
-            article={view.article}
-            onBack={() => {
-              setView({ type: 'home' });
-              setTimeout(() => scrollToSection('journal'), 50);
-            }}
-          />
+        {activeRoute === 'concierge' && (
+          <ConciergeView onBackToShop={() => handleSelectCategory('All')} />
         )}
 
-        {view.type === 'checkout' && (
+        {activeRoute === 'journal' && (
+          <JournalView onBackToShop={() => handleSelectCategory('All')} />
+        )}
+
+        {activeRoute === 'checkout' && (
           <Checkout
             items={cartItems}
-            onBack={() => setView({ type: 'home' })}
+            onBack={() => handleSelectCategory('All')}
             onOrderComplete={() => setCartItems([])}
           />
         )}
       </main>
 
-      {view.type !== 'checkout' && <Footer onLinkClick={handleNavClick} />}
+      {activeRoute !== 'checkout' && (
+        <footer className="border-t border-zinc-200 bg-white py-4 px-3 sm:px-5">
+          <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-400">
+            <span>
+              {BRAND_NAME} · {BRAND_CITY}
+            </span>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => handleNavigateRoute('tastings')}
+                className="hover:text-zinc-900 transition-colors"
+              >
+                Private Tastings
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigateRoute('concierge')}
+                className="hover:text-zinc-900 transition-colors"
+              >
+                Concierge
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigateRoute('journal')}
+                className="hover:text-zinc-900 transition-colors"
+              >
+                Journal
+              </button>
+            </div>
+          </div>
+        </footer>
+      )}
+
+      {selectedProduct && (
+        <ProductModal
+          product={selectedProduct}
+          onClose={() => setSelectedProduct(null)}
+          onAddToCart={addToCart}
+        />
+      )}
 
       <CartDrawer
         isOpen={isCartOpen}
@@ -190,8 +231,7 @@ function App() {
         onRemoveItem={removeFromCart}
         onCheckout={() => {
           setIsCartOpen(false);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          setView({ type: 'checkout' });
+          handleNavigateRoute('checkout');
         }}
       />
     </div>

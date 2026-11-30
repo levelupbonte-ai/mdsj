@@ -4,6 +4,7 @@
 */
 
 import React from 'react';
+import { Minus, Plus, X } from 'lucide-react';
 import { CartItem, TastingReservation } from '../types';
 
 interface CartDrawerProps {
@@ -25,64 +26,39 @@ const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveItem,
   onCheckout
 }) => {
-  const productsSubtotal = items.reduce(
-    (sum, item) => sum + item.variant.price * item.quantity,
-    0
-  );
+  if (!isOpen) return null;
+
+  const total = items.reduce((sum, item) => sum + item.variant.price * item.quantity, 0);
 
   return (
-    <>
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-50">
       <div
-        className={`fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] transition-opacity duration-300 ${
-          isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
+        className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
         onClick={onClose}
       />
 
-      {/* Slide-Over Drawer */}
       <aside
-        aria-label="Tasting Bag"
-        className={`fixed inset-y-0 right-0 w-full md:w-[460px] bg-[#12100C] text-[#F6F3EC] z-[70] shadow-2xl transform transition-transform duration-300 ease-out border-l border-[#E5B84B]/25 flex flex-col ${
-          isOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
+        aria-label="Shopping Cart"
+        className="fixed right-0 top-0 h-full w-full sm:w-[400px] bg-white shadow-xl flex flex-col justify-between z-10 border-l border-zinc-200"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[#E5B84B]/15">
-          <div>
-            <h2 className="text-2xl font-serif text-[#F6F3EC]">
-              Your Tasting Bag ({items.reduce((acc, i) => acc + i.quantity, 0)})
-            </h2>
-            <p className="text-xs text-[#A89F91]">
-              Complimentary Cold-Chain Courier on Allocations Over $250
-            </p>
-          </div>
+        <div className="flex items-center justify-between p-4 border-b border-zinc-200">
+          <h2 className="text-base font-medium text-zinc-900">Shopping Cart</h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#A89F91] hover:text-[#E5B84B] transition-colors p-1"
-            aria-label="Close bag"
+            aria-label="Close cart"
+            className="p-2 hover:bg-zinc-100 rounded-full text-zinc-600 transition-colors"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-6 h-6"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Items List */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {items.length === 0 && reservations.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12">
-              <p className="font-serif text-2xl text-[#F6F3EC]">Your Tasting Bag Is Empty</p>
-              <p className="text-xs text-[#A89F91] max-w-xs leading-relaxed">
-                Explore our Imperial Osetra caviar, Périgord truffle elixirs, or reserve a private San Diego tasting salon.
+            <div className="h-full flex flex-col items-center justify-center text-center py-12 px-4">
+              <p className="text-sm font-medium text-zinc-900">Your cart is empty</p>
+              <p className="text-xs text-zinc-500 mt-1">
+                Select any provision from the shop to begin your order.
               </p>
             </div>
           ) : (
@@ -90,59 +66,60 @@ const CartDrawer: React.FC<CartDrawerProps> = ({
               {items.map((item, idx) => (
                 <div
                   key={`${item.product.id}-${item.variant.label}`}
-                  className="flex gap-4 pb-6 border-b border-[#E5B84B]/10"
+                  className="flex gap-3 p-3 bg-zinc-50 rounded-lg border border-zinc-200/60"
                 >
-                  <div className="w-20 h-20 bg-[#1C1914] border border-[#E5B84B]/15 flex-shrink-0 overflow-hidden">
-                    <img
-                      src={item.product.imageUrl}
-                      alt={item.product.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex justify-between items-start gap-2">
-                        <h3 className="font-serif text-lg text-[#F6F3EC] leading-snug">
+                  <img
+                    src={item.product.imageUrl}
+                    alt={item.product.name}
+                    referrerPolicy="no-referrer"
+                    className="w-20 h-20 object-cover rounded-md bg-white shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 flex flex-col justify-between">
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-medium text-zinc-900 truncate">
                           {item.product.name}
                         </h3>
-                        <span className="text-sm font-mono text-[#E5B84B] tabular-nums">
-                          ${item.variant.price * item.quantity}
-                        </span>
+                        <p className="text-xs text-zinc-500">
+                          {item.variant.label} · {item.variant.weight}
+                        </p>
                       </div>
-                      <p className="text-xs text-[#A89F91] mt-0.5">
-                        {item.variant.label} · {item.variant.weight}
-                      </p>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${item.product.name}`}
+                        onClick={() => onRemoveItem(idx)}
+                        className="p-1 hover:bg-zinc-200 rounded-full text-zinc-400 hover:text-zinc-700 shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
 
-                    <div className="flex items-center justify-between mt-3">
-                      <div className="flex items-center border border-[#E5B84B]/25 bg-[#0D0C0A]">
+                    <div className="flex items-center justify-between mt-2">
+                      <div className="flex items-center border border-zinc-200 bg-white rounded-md">
                         <button
                           type="button"
+                          aria-label="Decrease quantity"
                           onClick={() => onUpdateQuantity(idx, -1)}
-                          className="px-2.5 py-1 text-xs text-[#A89F91] hover:text-[#F6F3EC]"
+                          className="p-1 text-zinc-600 hover:text-zinc-900"
                         >
-                          −
+                          <Minus className="w-3 h-3" />
                         </button>
-                        <span className="px-2 font-mono text-xs text-[#F6F3EC] tabular-nums">
+                        <span className="px-2 text-xs font-medium text-zinc-900 tabular-nums">
                           {item.quantity}
                         </span>
                         <button
                           type="button"
+                          aria-label="Increase quantity"
                           onClick={() => onUpdateQuantity(idx, 1)}
-                          className="px-2.5 py-1 text-xs text-[#A89F91] hover:text-[#F6F3EC]"
+                          className="p-1 text-zinc-600 hover:text-zinc-900"
                         >
-                          +
+                          <Plus className="w-3 h-3" />
                         </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => onRemoveItem(idx)}
-                        className="text-xs text-[#A89F91] hover:text-[#E5B84B] underline underline-offset-4 transition-colors"
-                      >
-                        Remove
-                      </button>
+                      <p className="text-sm font-medium text-zinc-900 tabular-nums">
+                        ${item.variant.price * item.quantity}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -150,20 +127,20 @@ const CartDrawer: React.FC<CartDrawerProps> = ({
 
               {reservations.length > 0 && (
                 <div className="pt-2">
-                  <span className="block text-xs uppercase tracking-widest text-[#E5B84B] mb-3">
-                    Logged Private Salon Reservations
-                  </span>
+                  <p className="text-xs font-medium text-zinc-500 mb-2">
+                    Private Tasting Requests ({reservations.length})
+                  </p>
                   {reservations.map((res) => (
                     <div
                       key={res.id}
-                      className="p-4 bg-[#15130F] border border-[#E5B84B]/25 mb-3 text-xs space-y-1"
+                      className="p-3 bg-zinc-50 rounded-lg border border-zinc-200/80 text-xs space-y-1 mb-2"
                     >
-                      <div className="flex justify-between text-[#F6F3EC] font-medium">
-                        <span>{res.packageTitle}</span>
-                        <span className="font-mono text-[#E5B84B]">${res.totalEstimate}</span>
+                      <div className="flex justify-between font-medium text-zinc-900">
+                        <span className="truncate">{res.packageTitle}</span>
+                        <span className="tabular-nums shrink-0 ml-2">${res.totalEstimate}</span>
                       </div>
-                      <p className="text-[#A89F91]">
-                        {res.date} · {res.timeSlot} ({res.guests} Guests)
+                      <p className="text-zinc-500">
+                        {res.date} · {res.timeSlot} · {res.guests} guests
                       </p>
                     </div>
                   ))}
@@ -173,30 +150,25 @@ const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-6 border-t border-[#E5B84B]/20 bg-[#0D0C0A]">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-xs uppercase tracking-widest text-[#A89F91]">
-              Provisions Subtotal
-            </span>
-            <span className="text-2xl font-mono text-[#F6F3EC] tabular-nums">
-              ${productsSubtotal}
-            </span>
+        <div className="p-4 border-t border-zinc-200 bg-white">
+          <div className="flex justify-between items-center mb-1">
+            <span className="text-sm text-zinc-600">Total</span>
+            <span className="text-base font-medium text-zinc-900 tabular-nums">${total}</span>
           </div>
-          <p className="text-xs text-[#A89F91] mb-6">
-            Includes insulated ice-pack vault packaging and mother-of-pearl tasting accoutrements.
+          <p className="text-[11px] text-zinc-400 mb-4">
+            Complimentary San Diego cold-chain delivery on orders over $250.
           </p>
           <button
             type="button"
-            onClick={onCheckout}
             disabled={items.length === 0}
-            className="w-full py-4 bg-[#E5B84B] text-[#0D0C0A] uppercase tracking-widest text-xs font-semibold hover:bg-[#F0C965] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            onClick={onCheckout}
+            className="w-full py-2.5 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Proceed to Acquisition &amp; Payment
+            Checkout
           </button>
         </div>
       </aside>
-    </>
+    </div>
   );
 };
 
