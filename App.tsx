@@ -21,6 +21,7 @@ import {
   TastingReservation
 } from './types';
 import { BRAND_CITY, BRAND_NAME, PRODUCTS, SHOP_CATEGORIES } from './constants';
+import { LevelUpBuiltBy } from './components/LevelUpBuiltBy';
 
 function parseLocation(): { route: PageRoute; category: ShopCategory } {
   const path = window.location.pathname.toLowerCase().replace(/^\/+|\/+$/g, '');
@@ -185,11 +186,8 @@ function App() {
         <footer className="border-t border-zinc-200 bg-white py-4 px-3 sm:px-5">
           <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-400">
             <span>
-              {BRAND_NAME} · {BRAND_CITY} ·{' '}
-              <a href="https://levelup-ecosystem.com/?ref=site" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-zinc-900 transition-colors">
-                <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'inline', verticalAlign: '-1px', marginRight: '5px' }}><path fill="currentColor" d="M12 2l2.9 6.9L22 12l-7.1 3.1L12 22l-2.9-6.9L2 12l7.1-3.1z" /></svg>
-                Made with LevelUp
-              </a>
+              {BRAND_NAME} · {BRAND_CITY}
+              {' '}<LevelUpBuiltBy source="mdsj.levelup-ecosystem.com" />
             </span>
             <div className="flex items-center gap-4">
               <button
