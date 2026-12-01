@@ -187,9 +187,8 @@ function App() {
           <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-400">
             <span>
               {BRAND_NAME} · {BRAND_CITY}
-              {' '}<LevelUpBuiltBy source="mdsj.levelup-ecosystem.com" />
             </span>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-end gap-4 self-end sm:self-auto">
               <button
                 type="button"
                 onClick={() => handleNavigateRoute('tastings')}
@@ -211,6 +210,7 @@ function App() {
               >
                 Journal
               </button>
+              <LevelUpBuiltBy source="mdsj.levelup-ecosystem.com" />
             </div>
           </div>
         </footer>
