@@ -185,7 +185,10 @@ function App() {
         <footer className="border-t border-zinc-200 bg-white py-4 px-3 sm:px-5">
           <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-400">
             <span>
-              {BRAND_NAME} · {BRAND_CITY}
+              {BRAND_NAME} · {BRAND_CITY} ·{' '}
+              <a href="https://levelup-ecosystem.com" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-zinc-900 transition-colors">
+                Created by LevelUp
+              </a>
             </span>
             <div className="flex items-center gap-4">
               <button
